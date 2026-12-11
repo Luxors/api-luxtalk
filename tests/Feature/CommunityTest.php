@@ -21,7 +21,7 @@ class CommunityTest extends TestCase
         $adminHeaders = $this->authHeadersFor($admin);
         $memberHeaders = $this->authHeadersFor($member);
 
-        $create = $this->postJson('/community/', [
+        $create = $this->postJson('/api/luxtalk/community/', [
             'name' => 'PHP Laravel Club',
             'themes' => ['PROGRAMMING', 'EDUCATION'],
             'tags' => ['php', 'laravel'],
@@ -36,47 +36,47 @@ class CommunityTest extends TestCase
         $communityId = $create->json('id');
 
         // Фильтрация сообществ
-        $this->getJson('/community/?themes=PROGRAMMING&tags=laravel', $memberHeaders)
+        $this->getJson('/api/luxtalk/community/?themes=PROGRAMMING&tags=laravel', $memberHeaders)
             ->assertStatus(200)
             ->assertJsonPath('total', 1);
 
         // Вступление и выход
-        $this->postJson("/community/{$communityId}/join", [], $memberHeaders)
+        $this->postJson("/api/luxtalk/community/{$communityId}/join", [], $memberHeaders)
             ->assertStatus(200)
             ->assertJson(['message' => 'You are now subscribed']);
 
-        $this->getJson("/community/subscribers/{$communityId}", $adminHeaders)
+        $this->getJson("/api/luxtalk/community/subscribers/{$communityId}", $adminHeaders)
             ->assertStatus(200)
             ->assertJsonPath('total', 1);
 
         // Пост от имени сообщества
-        $this->postJson('/post/', [
+        $this->postJson('/api/luxtalk/post/', [
             'title' => 'Новость клуба',
             'content' => 'Вышел новый релиз',
             'communityId' => $communityId,
         ], $adminHeaders)->assertStatus(201);
 
-        $this->getJson("/community/{$communityId}/posts", $memberHeaders)
+        $this->getJson("/api/luxtalk/community/{$communityId}/posts", $memberHeaders)
             ->assertStatus(200)
             ->assertJsonPath('items.0.author.name', 'PHP Laravel Club');
 
         // Загрузка баннера
         $banner = UploadedFile::fake()->image('banner.png', 400, 100);
-        $bannerResp = $this->post("/community/upload_image/{$communityId}?image_type=BANNER", ['image' => $banner], $adminHeaders);
+        $bannerResp = $this->post("/api/luxtalk/community/upload_image/{$communityId}?image_type=BANNER", ['image' => $banner], $adminHeaders);
         $bannerResp->assertStatus(200);
         $bannerPath = $bannerResp->json('bannerUrl');
         $this->assertFileExists(public_path($bannerPath));
 
-        $this->deleteJson("/community/delete_image/{$communityId}?image_type=BANNER", [], $adminHeaders)
+        $this->deleteJson("/api/luxtalk/community/delete_image/{$communityId}?image_type=BANNER", [], $adminHeaders)
             ->assertStatus(202)
             ->assertJsonPath('bannerUrl', null);
         $this->assertFileDoesNotExist(public_path($bannerPath));
 
-        $this->deleteJson("/community/{$communityId}/join", [], $memberHeaders)
+        $this->deleteJson("/api/luxtalk/community/{$communityId}/join", [], $memberHeaders)
             ->assertStatus(202)
             ->assertJson(['message' => 'You are now unsubscribed']);
 
-        $this->deleteJson("/community/{$communityId}", [], $adminHeaders)
+        $this->deleteJson("/api/luxtalk/community/{$communityId}", [], $adminHeaders)
             ->assertStatus(204);
     }
 }

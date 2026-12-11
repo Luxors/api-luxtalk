@@ -71,7 +71,10 @@ HTML;
             }
 
             $openApiPath = '/' . $uri;
-            $tag = explode('/', $uri)[0];
+            $tagUri = str_starts_with($uri, 'api/luxtalk/')
+                ? substr($uri, strlen('api/luxtalk/'))
+                : $uri;
+            $tag = explode('/', $tagUri)[0];
             $requiresAuth = in_array('jwt.auth', $route->gatherMiddleware(), true);
 
             foreach ($route->methods() as $method) {

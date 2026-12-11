@@ -20,7 +20,7 @@ class ChatAndMessageTest extends TestCase
         $userHeaders = $this->authHeadersFor($user);
 
         // Создаём чат с ботом (id 123)
-        $chatResp = $this->postJson("/chat/{$bot->id}", [], $userHeaders);
+        $chatResp = $this->postJson("/api/luxtalk/chat/{$bot->id}", [], $userHeaders);
         $chatResp->assertStatus(200)
             ->assertJsonPath('userFirst.id', 123)
             ->assertJsonPath('userSecond.id', 888001);
@@ -28,33 +28,33 @@ class ChatAndMessageTest extends TestCase
         $chatId = $chatResp->json('id');
 
         // Отправляем сообщение через REST — бот должен эхо-ответить
-        $msgResp = $this->postJson("/message/send/{$chatId}?message=" . urlencode('Привет!'), [], $userHeaders);
+        $msgResp = $this->postJson("/api/luxtalk/message/send/{$chatId}?message=" . urlencode('Привет!'), [], $userHeaders);
         $msgResp->assertStatus(201)
             ->assertJsonPath('text', 'Привет!');
 
         $messageId = $msgResp->json('id');
 
         // В списке чатов должно быть 1 непрочитанное (ответ бота)
-        $this->getJson('/chat/get_my_chats', $userHeaders)
+        $this->getJson('/api/luxtalk/chat/get_my_chats', $userHeaders)
             ->assertStatus(200)
             ->assertJsonPath('0.unreadMessages', 1)
             ->assertJsonPath('0.message', 'Привет!');
 
         // Открываем чат — сообщения собеседника помечаются прочитанными
-        $this->getJson("/chat/{$chatId}", $userHeaders)
+        $this->getJson("/api/luxtalk/chat/{$chatId}", $userHeaders)
             ->assertStatus(200)
             ->assertJsonCount(2, 'messages');
 
-        $this->getJson('/chat/get_my_chats', $userHeaders)
+        $this->getJson('/api/luxtalk/chat/get_my_chats', $userHeaders)
             ->assertStatus(200)
             ->assertJsonPath('0.unreadMessages', 0);
 
         // Редактирование и удаление своего сообщения
-        $this->patchJson("/message/{$messageId}?text=" . urlencode('Привет, обновлённый!'), [], $userHeaders)
+        $this->patchJson("/api/luxtalk/message/{$messageId}?text=" . urlencode('Привет, обновлённый!'), [], $userHeaders)
             ->assertStatus(202)
             ->assertJsonPath('text', 'Привет, обновлённый!');
 
-        $this->deleteJson("/message/{$messageId}", [], $userHeaders)
+        $this->deleteJson("/api/luxtalk/message/{$messageId}", [], $userHeaders)
             ->assertStatus(204);
     }
 }

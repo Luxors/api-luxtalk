@@ -15,7 +15,7 @@ use Workerman\Protocols\Http\Request as WsRequest;
 use Workerman\Worker;
 
 /**
- * Запуск WebSocket-сервера для личных чатов (/chat/ws) на базе Workerman.
+ * Запуск WebSocket-сервера для личных чатов (/api/luxtalk/chat/ws) на базе Workerman.
  */
 class WebSocketServeCommand extends Command
 {
@@ -24,7 +24,7 @@ class WebSocketServeCommand extends Command
         {--port= : Порт WebSocket-сервера}
         {--daemon : Запуск в фоновом режиме (Linux)}';
 
-    protected $description = 'Запуск WebSocket-сервера для чатов и уведомлений (/chat/ws)';
+    protected $description = 'Запуск WebSocket-сервера для чатов и уведомлений (/api/luxtalk/chat/ws)';
 
     /** @var array<int, TcpConnection> */
     private array $userConnections = [];
@@ -53,13 +53,13 @@ class WebSocketServeCommand extends Command
         $worker->count = 1;
 
         $worker->onWorkerStart = function () use ($host, $port): void {
-            $this->info("WebSocket сервер запущен на ws://{$host}:{$port}/chat/ws");
+            $this->info("WebSocket сервер запущен на ws://{$host}:{$port}/api/luxtalk/chat/ws");
             $this->startInternalNotificationListener();
         };
 
         $worker->onWebSocketConnect = function (TcpConnection $connection, WsRequest $request): void {
             $path = $request->path();
-            if ($path !== '/chat/ws' && $path !== '/') {
+            if (! in_array($path, ['/api/luxtalk/chat/ws', '/chat/ws', '/'], true)) {
                 $connection->close();
 
                 return;

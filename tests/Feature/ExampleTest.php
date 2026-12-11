@@ -15,6 +15,7 @@ class ExampleTest extends TestCase
         $this->get('/redoc')->assertStatus(200);
         $this->getJson('/openapi.json')
             ->assertStatus(200)
-            ->assertJsonPath('openapi', '3.1.0');
+            ->assertJsonPath('openapi', '3.1.0')
+            ->assertJsonPath('paths./api/luxtalk/auth/token.post.tags.0', 'auth');
     }
 }

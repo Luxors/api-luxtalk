@@ -18,7 +18,7 @@ class AuthAndAccountTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        $registerResponse = $this->postJson('/auth/register', [
+        $registerResponse = $this->postJson('/api/luxtalk/auth/register', [
             'tgId' => 999001,
             'username' => 'yaroslav_dev',
             'firstName' => 'Ярослав',
@@ -31,7 +31,7 @@ class AuthAndAccountTest extends TestCase
         $username = $registerResponse->json('username');
         $password = $registerResponse->json('password');
 
-        $tokenResponse = $this->post('/auth/token', [
+        $tokenResponse = $this->post('/api/luxtalk/auth/token', [
             'username' => $username,
             'password' => $password,
         ]);
@@ -42,14 +42,14 @@ class AuthAndAccountTest extends TestCase
         $accessToken = $tokenResponse->json('access_token');
         $refreshToken = $tokenResponse->json('refresh_token');
 
-        $refreshResponse = $this->postJson('/auth/refresh', [
+        $refreshResponse = $this->postJson('/api/luxtalk/auth/refresh', [
             'refresh_token' => $refreshToken,
         ]);
 
         $refreshResponse->assertStatus(200)
             ->assertJsonStructure(['access_token', 'refresh_token', 'token_type']);
 
-        $this->postJson('/auth/logout', [], ['Authorization' => "Bearer {$accessToken}"])
+        $this->postJson('/api/luxtalk/auth/logout', [], ['Authorization' => "Bearer {$accessToken}"])
             ->assertStatus(200)
             ->assertJson(['message' => 'logout']);
     }
@@ -58,7 +58,7 @@ class AuthAndAccountTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->post('/auth/token', [
+        $this->post('/api/luxtalk/auth/token', [
             'username' => 'dimonshev',
             'password' => 'wrong-password',
         ])->assertStatus(401)->assertJson(['detail' => 'Incorrect username or password']);
@@ -68,7 +68,7 @@ class AuthAndAccountTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->getJson('/account/test_accounts')
+        $this->getJson('/api/luxtalk/account/test_accounts')
             ->assertStatus(200)
             ->assertJsonCount(5);
 
@@ -83,12 +83,12 @@ class AuthAndAccountTest extends TestCase
 
         $headers = $this->authHeadersFor($user);
 
-        $this->getJson('/account/me', $headers)
+        $this->getJson('/api/luxtalk/account/me', $headers)
             ->assertStatus(200)
             ->assertJsonPath('username', 'tester_me')
             ->assertJsonPath('firstName', 'Иван');
 
-        $this->patchJson('/account/me', [
+        $this->patchJson('/api/luxtalk/account/me', [
             'firstName' => 'ИванОбновленный',
             'city' => 'Казань',
             'stack' => ['PHP', 'TypeScript'],
@@ -98,25 +98,25 @@ class AuthAndAccountTest extends TestCase
             ->assertJsonPath('city', 'Казань');
 
         // Фильтрация аккаунтов и пагинация
-        $this->getJson('/account/accounts?stack=Angular&page=1&size=10', $headers)
+        $this->getJson('/api/luxtalk/account/accounts?stack=Angular&page=1&size=10', $headers)
             ->assertStatus(200)
             ->assertJsonStructure(['items', 'total', 'page', 'size', 'pages'])
             ->assertJsonPath('items.0.username', 'alexsmirn');
 
         // Подписка и отписка
-        $this->postJson('/account/subscribe/123', [], $headers)
+        $this->postJson('/api/luxtalk/account/subscribe/123', [], $headers)
             ->assertStatus(202)
             ->assertJson(['message' => 'You are now subscribed']);
 
-        $this->getJson('/account/123', $headers)
+        $this->getJson('/api/luxtalk/account/123', $headers)
             ->assertStatus(200)
             ->assertJsonPath('isSubscribed', true);
 
-        $this->getJson('/account/subscriptions/', $headers)
+        $this->getJson('/api/luxtalk/account/subscriptions/', $headers)
             ->assertStatus(200)
             ->assertJsonPath('total', 1);
 
-        $this->deleteJson('/account/subscribe/123', [], $headers)
+        $this->deleteJson('/api/luxtalk/account/subscribe/123', [], $headers)
             ->assertStatus(202)
             ->assertJson(['message' => 'You are now unsubscribed']);
     }
@@ -126,23 +126,23 @@ class AuthAndAccountTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $wsUser = User::query()->where('username', 'test_user_ws')->firstOrFail();
-        $this->patchJson('/account/me', ['city' => 'Test'], $this->authHeadersFor($wsUser))
+        $this->patchJson('/api/luxtalk/account/me', ['city' => 'Test'], $this->authHeadersFor($wsUser))
             ->assertStatus(400);
-        $this->deleteJson('/account/me', [], $this->authHeadersFor($wsUser))
+        $this->deleteJson('/api/luxtalk/account/me', [], $this->authHeadersFor($wsUser))
             ->assertStatus(400);
 
         $user = User::factory()->create(['username' => 'avatar_user']);
         $headers = $this->authHeadersFor($user);
 
         $file = UploadedFile::fake()->image('avatar.png', 100, 100);
-        $uploadResponse = $this->post('/account/upload_image', ['image' => $file], $headers);
+        $uploadResponse = $this->post('/api/luxtalk/account/upload_image', ['image' => $file], $headers);
         $uploadResponse->assertStatus(202);
 
         $avatarUrl = $uploadResponse->json('avatarUrl');
         $this->assertNotNull($avatarUrl);
         $this->assertFileExists(public_path($avatarUrl));
 
-        $this->deleteJson('/account/delete_image', [], $headers)
+        $this->deleteJson('/api/luxtalk/account/delete_image', [], $headers)
             ->assertStatus(202)
             ->assertJsonPath('avatarUrl', null);
 

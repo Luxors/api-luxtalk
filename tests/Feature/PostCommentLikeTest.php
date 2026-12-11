@@ -23,7 +23,7 @@ class PostCommentLikeTest extends TestCase
         $followerHeaders = $this->authHeadersFor($follower);
 
         // Создание поста
-        $createPost = $this->postJson('/post/', [
+        $createPost = $this->postJson('/api/luxtalk/post/', [
             'title' => 'Первый пост',
             'content' => 'Текст поста на PHP Laravel',
             'communityId' => 0,
@@ -37,35 +37,35 @@ class PostCommentLikeTest extends TestCase
 
         // Загрузка и удаление изображения поста
         $image = UploadedFile::fake()->image('pic.jpg', 200, 200);
-        $imgResp = $this->post("/post/upload_image/{$postId}", ['image' => $image], $authorHeaders);
+        $imgResp = $this->post("/api/luxtalk/post/upload_image/{$postId}", ['image' => $image], $authorHeaders);
         $imgResp->assertStatus(202);
         $imgPath = $imgResp->json('images.0');
         $this->assertFileExists(public_path($imgPath));
 
-        $this->deleteJson("/post/delete_image/{$postId}?image_url=" . urlencode($imgPath), [], $authorHeaders)
+        $this->deleteJson("/api/luxtalk/post/delete_image/{$postId}?image_url=" . urlencode($imgPath), [], $authorHeaders)
             ->assertStatus(202)
             ->assertJsonCount(0, 'images');
         $this->assertFileDoesNotExist(public_path($imgPath));
 
         // Лайк и снятие лайка
-        $this->postJson("/post/like/{$postId}", [], $followerHeaders)
+        $this->postJson("/api/luxtalk/post/like/{$postId}", [], $followerHeaders)
             ->assertStatus(201)
             ->assertJson(['message' => 'Like created']);
 
-        $this->postJson("/post/like/{$postId}", [], $followerHeaders)
+        $this->postJson("/api/luxtalk/post/like/{$postId}", [], $followerHeaders)
             ->assertStatus(403);
 
         // Лента подписок
-        $this->getJson('/post/my_subscriptions', $followerHeaders)
+        $this->getJson('/api/luxtalk/post/my_subscriptions', $followerHeaders)
             ->assertStatus(200)
             ->assertJsonPath('0.likes', 1)
             ->assertJsonPath('0.likesUsers.0', $follower->id);
 
-        $this->deleteJson("/post/like/{$postId}", [], $followerHeaders)
+        $this->deleteJson("/api/luxtalk/post/like/{$postId}", [], $followerHeaders)
             ->assertStatus(202);
 
         // Комментарий и ответ на комментарий
-        $c1 = $this->postJson('/comment/', [
+        $c1 = $this->postJson('/api/luxtalk/comment/', [
             'text' => 'Отличный пост!',
             'postId' => $postId,
             'commentId' => 0,
@@ -73,25 +73,25 @@ class PostCommentLikeTest extends TestCase
 
         $c1Id = $c1->json('id');
 
-        $this->postJson('/comment/', [
+        $this->postJson('/api/luxtalk/comment/', [
             'text' => 'Спасибо!',
             'postId' => $postId,
             'commentId' => $c1Id,
         ], $authorHeaders)->assertStatus(201);
 
-        $this->getJson("/comment/{$c1Id}", $followerHeaders)
+        $this->getJson("/api/luxtalk/comment/{$c1Id}", $followerHeaders)
             ->assertStatus(200)
             ->assertJsonCount(1, 'comments');
 
         // Чужой пользователь не может редактировать пост
-        $this->patchJson("/post/{$postId}", ['title' => 'Взлом'], $followerHeaders)
+        $this->patchJson("/api/luxtalk/post/{$postId}", ['title' => 'Взлом'], $followerHeaders)
             ->assertStatus(403);
 
-        $this->patchJson("/post/{$postId}", ['title' => 'Обновлённый'], $authorHeaders)
+        $this->patchJson("/api/luxtalk/post/{$postId}", ['title' => 'Обновлённый'], $authorHeaders)
             ->assertStatus(202)
             ->assertJsonPath('title', 'Обновлённый');
 
-        $this->deleteJson("/post/{$postId}", [], $authorHeaders)
+        $this->deleteJson("/api/luxtalk/post/{$postId}", [], $authorHeaders)
             ->assertStatus(204);
     }
 }
