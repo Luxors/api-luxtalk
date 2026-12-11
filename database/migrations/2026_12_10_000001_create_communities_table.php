@@ -14,8 +14,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('admin_id')->constrained('users')->cascadeOnDelete();
             $table->string('name', 128)->index();
-            $table->json('themes')->default('[]');
-            $table->json('tags')->default('[]');
+            $table->json('themes');
+            $table->json('tags');
             $table->string('banner_url', 1024)->nullable();
             $table->string('avatar_url', 1024)->nullable();
             $table->text('description')->nullable();

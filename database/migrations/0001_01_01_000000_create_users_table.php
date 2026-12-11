@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('last_name', 200)->nullable();
             $table->string('username', 320)->unique();
             $table->string('avatar_url', 1024)->nullable();
-            $table->json('stack')->default('[]');
+            $table->json('stack');
             $table->string('city', 100)->nullable();
             $table->string('description', 1000)->nullable();
             $table->timestamp('registered_at')->useCurrent();

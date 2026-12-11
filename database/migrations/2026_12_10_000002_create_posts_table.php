@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('community_id')->nullable()->constrained('communities')->cascadeOnDelete();
             $table->string('title', 255)->nullable();
             $table->text('content')->nullable();
-            $table->json('images')->default('[]');
+            $table->json('images');
             $table->timestamps();
 
             $table->index(['author_id', 'id']);
