@@ -31,7 +31,7 @@ php artisan migrate --seed
    ```powershell
    php artisan serve --host=127.0.0.1 --port=8000
    ```
-   Документация Swagger UI доступна по адресу: `http://127.0.0.1:8000/docs` (ReDoc: `/redoc`, спецификация: `/openapi.json`).
+   Документация Swagger UI доступна по адресу: `http://127.0.0.1:8000/api/luxtalk/docs` (ReDoc: `/api/luxtalk/redoc`, спецификация: `/api/luxtalk/openapi.json`).
 
 2. **WebSocket-сервер (`/api/luxtalk/chat/ws`)**:
    ```powershell

@@ -28,7 +28,7 @@ class DocsController extends Controller
     <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
     <script>
         SwaggerUIBundle({
-            url: '/openapi.json',
+            url: '/api/luxtalk/openapi.json',
             dom_id: '#swagger-ui',
             persistAuthorization: true
         });
@@ -50,7 +50,7 @@ HTML;
     <title>LuxTalk API — ReDoc</title>
 </head>
 <body>
-    <redoc spec-url="/openapi.json"></redoc>
+    <redoc spec-url="/api/luxtalk/openapi.json"></redoc>
     <script src="https://cdn.redoc.ly/redoc/latest/bundles/redoc.standalone.js"></script>
 </body>
 </html>
@@ -66,15 +66,20 @@ HTML;
 
         foreach (Route::getRoutes() as $route) {
             $uri = ltrim($route->uri(), '/');
-            if ($uri === '' || in_array(explode('/', $uri)[0], $excludedPrefixes, true)) {
+            $trimmedUri = str_starts_with($uri, 'api/luxtalk/')
+                ? substr($uri, strlen('api/luxtalk/'))
+                : $uri;
+
+            if (
+                $uri === ''
+                || in_array(explode('/', $uri)[0], $excludedPrefixes, true)
+                || in_array(explode('/', $trimmedUri)[0], $excludedPrefixes, true)
+            ) {
                 continue;
             }
 
             $openApiPath = '/' . $uri;
-            $tagUri = str_starts_with($uri, 'api/luxtalk/')
-                ? substr($uri, strlen('api/luxtalk/'))
-                : $uri;
-            $tag = explode('/', $tagUri)[0];
+            $tag = explode('/', $trimmedUri)[0];
             $requiresAuth = in_array('jwt.auth', $route->gatherMiddleware(), true);
 
             foreach ($route->methods() as $method) {
